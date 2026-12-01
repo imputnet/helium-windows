@@ -16,9 +16,14 @@ from _common import ENCODING
 from . import HELIUM_REPO, OUT_DIR, ROOT_DIR, SOURCE_TREE, remoteexec
 from .toolchain import run_build_process
 
+# An instrumented build is only run to train a PGO profile.
+PGO_INSTRUMENT = bool(os.environ.get('HELIUM_PGO_INSTRUMENT'))
+
 # Finish all release targets before signing. Siso can replace signed outputs
 # if it is invoked again to build their dependents (the mini installer).
 RELEASE_TARGETS = ('chrome', 'chromedriver', 'setup', 'mini_installer')
+if PGO_INSTRUMENT:
+    RELEASE_TARGETS = ('chrome', 'chromedriver')
 
 
 def args(arm, dev):
@@ -29,6 +34,10 @@ def args(arm, dev):
     windows_flags = (ROOT_DIR / 'flags.windows.gn').read_text(encoding=ENCODING)
     if arm:
         windows_flags = windows_flags.replace('x64', 'arm64')
+
+    if PGO_INSTRUMENT:
+        windows_flags += (HELIUM_REPO / 'devutils' / 'pgo' / 'instrument.gn').read_text(
+            encoding=ENCODING)
 
     if remoteexec.enabled():
         windows_flags += 'use_remoteexec = true\n'
