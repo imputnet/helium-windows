@@ -242,7 +242,7 @@
 +}
 --- /dev/null
 +++ b/chrome/installer/helium_update_helper/localized_strings.cc
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,67 @@
 +// Copyright 2026 The Helium Authors
 +// You can use, redistribute, and/or modify this source code under
 +// the terms of the GPL-3.0 license that can be found in the LICENSE file.
@@ -251,6 +251,7 @@
 +
 +#include <cstdint>
 +
++#include "base/compiler_specific.h"
 +#include "base/containers/buffer_iterator.h"
 +#include "base/containers/span.h"
 +#include "base/i18n/win/embedded_i18n/language_selector.h"
@@ -288,8 +289,11 @@
 +    return std::wstring();
 +  }
 +
-+  base::BufferIterator<const uint8_t> it(base::span(
-+      bytes, static_cast<size_t>(::SizeofResource(CURRENT_MODULE(), res))));
++  const DWORD size = ::SizeofResource(CURRENT_MODULE(), res);
++  // SAFETY: LockResource() points at the start of `res`, which
++  // SizeofResource() says is `size` bytes long.
++  base::BufferIterator<const uint8_t> it(
++      UNSAFE_BUFFERS(base::span(bytes, static_cast<size_t>(size))));
 +  for (UINT i = message_id & 0xF; i; --i) {
 +    if (const auto* length = it.Object<const WORD>()) {
 +      it.Span<wchar_t>(*length);
