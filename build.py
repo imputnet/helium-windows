@@ -111,7 +111,6 @@ def prepare_source(args):
 def main():
     """CLI Entrypoint"""
     args = parse_args()
-    remoteexec.set_environment()
 
     # In CI, later stages resume from the previous stage's build tree.
     if not args.ci or not (SOURCE_TREE / 'BUILD.gn').exists():

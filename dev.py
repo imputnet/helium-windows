@@ -142,7 +142,6 @@ def configure():
 
 def build(*args):
     """[args] - prepares a development build binary"""
-    remoteexec.set_environment()
     gn.autoninja(['-k', '0', 'chrome', *args])
 
 

@@ -14,12 +14,6 @@ def enabled():
     return bool(os.environ.get('SISO_REAPI_ADDRESS'))
 
 
-def set_environment():
-    """Set what Siso needs at build time, including in resumed CI stages."""
-    if enabled():
-        os.environ['RBE_service_no_security'] = 'true'
-
-
 def fetch_linux_clang():
     """Download the Linux compiler that remote workers run for Windows compiles."""
     subprocess.run([
