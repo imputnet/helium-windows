@@ -4,7 +4,22 @@
 
 --- a/build/toolchain/win/midl.py
 +++ b/build/toolchain/win/midl.py
-@@ -500,52 +500,14 @@ def main(
+@@ -414,8 +414,12 @@ def main(
+             # then generate the correctly populated file using the MIDL compiler and
+             # instruct the developer to copy that file under
+             # third_party\win_build_output\midl.
+-            open(file_path, 'wb').close()
+-        shutil.copy(file_path, outdir)
++            # Pruned outputs are regenerated below on every run, so keep the
++            # empty file out of the source tree, where the next run would
++            # take it for a checked-in output.
++            open(os.path.join(outdir, source_file), 'wb').close()
++        else:
++            shutil.copy(file_path, outdir)
+ 
+     if dynamic_guids != 'none':
+         assert '=' in dynamic_guids
+@@ -500,52 +504,14 @@ def main(
      if returncode != 0:
          return returncode
  
