@@ -9,6 +9,7 @@
 
 import os
 import shutil
+import subprocess
 import sys
 
 from _common import ENCODING
@@ -26,6 +27,17 @@ if PGO_INSTRUMENT:
     RELEASE_TARGETS = ('chrome', 'chromedriver')
 
 
+def fetch_pgo_profile(arm):
+    """Download Helium's own PGO profile, and return whether one is published."""
+    profile = SOURCE_TREE / 'chrome' / 'build' / 'pgo_profiles' / 'helium.profdata'
+    profile.unlink(missing_ok=True)
+    subprocess.run([
+        sys.executable, HELIUM_REPO / 'utils' / 'pgo_profile.py', '--id',
+        'windows-arm64' if arm else 'windows-x86_64', '-o', profile
+    ], check=True)
+    return profile.exists()
+
+
 def args(arm, dev):
     """Return the contents of args.gn for this build."""
     gn_flags = (HELIUM_REPO / 'flags.gn').read_text(encoding=ENCODING)
@@ -38,6 +50,8 @@ def args(arm, dev):
     if PGO_INSTRUMENT:
         windows_flags += (HELIUM_REPO / 'devutils' / 'pgo' / 'instrument.gn').read_text(
             encoding=ENCODING)
+    elif not dev and fetch_pgo_profile(arm):
+        windows_flags += 'pgo_data_path = "//chrome/build/pgo_profiles/helium.profdata"\n'
 
     if remoteexec.enabled():
         windows_flags += 'use_remoteexec = true\n'
