@@ -20,7 +20,7 @@ jobs:
     name: Build ${{ matrix.arch }}
     strategy:
       matrix:
-        arch: [x86_64, arm64]
+        arch: [x86_64]
       fail-fast: false
     uses: ./.github/workflows/build-steps.yml
     secrets:
@@ -52,6 +52,16 @@ jobs:
         run: |
           version=$(python3 helium-chromium/utils/helium_version.py --print --tree helium-chromium --platform-tree .)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/release
+      - uses: actions/download-artifact@v4
         with:
-          version: ${{ steps.version.outputs.version }}
+          name: helium-x86_64
+          path: release-artifacts
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" release-artifacts/helium* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$VERSION (fastload)" --notes "Unsigned build with eager tab restore."

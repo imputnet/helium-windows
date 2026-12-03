@@ -1,0 +1,40 @@
+name: Sync upstream and build
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: sync-upstream
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+          # Needs Contents, Workflows and Actions write access to this fork.
+          token: ${{ secrets.SYNC_TOKEN }}
+      - name: Merge upstream
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/imputnet/helium-windows.git main
+          git merge --no-edit FETCH_HEAD
+          git submodule update --init
+          git push origin HEAD:main
+      - name: Build if this version has no release
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          version=$(python3 helium-chromium/utils/helium_version.py --print --tree helium-chromium --platform-tree .)
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Already released $version"
+            exit 0
+          fi
+          gh workflow run main.yml --repo "$GITHUB_REPOSITORY" --ref main -f do-release=true

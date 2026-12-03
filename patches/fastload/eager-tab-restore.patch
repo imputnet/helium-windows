@@ -1,0 +1,42 @@
+--- a/chrome/browser/sessions/session_restore.cc
++++ b/chrome/browser/sessions/session_restore.cc
+@@ -1210,9 +1210,7 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
+         last_active_time_ticks, last_active_time,
+         session_storage_namespace.get(), tab.user_agent_override,
+         tab.extra_data, true /* from_session_restore */, is_active_browser,
+-        is_selected_tab
+-            ? chrome::RestoredTabLoadPolicy::kLoadIfVisible
+-            : chrome::RestoredTabLoadPolicy::kDeferUntilActivation);
++        chrome::RestoredTabLoadPolicy::kLoadIfVisible);
+     DCHECK(web_contents);
+ 
+     RestoredTab restored_tab(web_contents, is_selected_tab,
+--- a/chrome/browser/sessions/session_restore_delegate.cc
++++ b/chrome/browser/sessions/session_restore_delegate.cc
+@@ -94,11 +94,7 @@ void SessionRestoreDelegate::RestoreTabs(
+   for (const auto& tab : tabs) {
+     content::WebContents* contents = tab.contents();
+     CHECK(contents);
+-    if (contents->GetVisibility() != content::Visibility::HIDDEN ||
+-        contents->IsLoading()) {
+-      // Visible tabs include the selected tab and its active split partner.
+-      tabs_to_load.push_back(contents);
+-    }
++    tabs_to_load.push_back(contents);
+   }
+ 
+   SessionRestoreStatsCollector::GetOrCreateInstance(
+--- a/chrome/browser/ui/browser_live_tab_context.cc
++++ b/chrome/browser/ui/browser_live_tab_context.cc
+@@ -393,10 +393,7 @@ sessions::LiveTab* BrowserLiveTabContext::AddRestoredTab(
+   std::optional<base::Uuid> saved_group_id = tab.saved_group_id;
+   content::WebContents* web_contents = nullptr;
+   const chrome::RestoredTabLoadPolicy load_policy =
+-      (original_session_type == sessions::tab_restore::Type::WINDOW &&
+-       is_restoring_group_or_window && !select)
+-          ? chrome::RestoredTabLoadPolicy::kDeferUntilActivation
+-          : chrome::RestoredTabLoadPolicy::kLoadIfVisible;
++      chrome::RestoredTabLoadPolicy::kLoadIfVisible;
+ 
+   BrowserWindowInterface* const browser = &*browser_;
+   const bool is_normal_tab = !group_id.has_value();

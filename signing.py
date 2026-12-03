@@ -43,6 +43,9 @@ def find_signtool():
     raise FileNotFoundError('signtool.exe not found; install the Windows SDK or add x64 SignTool to PATH')
 
 
+UNSIGNED = not os.environ.get('AZURE_TENANT_ID')
+
+
 def verify_signatures(files, tool):
     if not files:
         raise ValueError('No binaries to verify')
@@ -54,6 +57,9 @@ def verify_signatures(files, tool):
 
 
 def sign(files, description, args, metadata):
+    if UNSIGNED:
+        return
+
     for start in range(0, len(files), 32):
         run(args.signtool, 'sign', '/fd', 'SHA256',
             '/tr', 'http://timestamp.acs.microsoft.com', '/td', 'SHA256',
@@ -111,7 +117,7 @@ def parse_args():
                 'AZURE_SIGNING_CERTIFICATE_NAME')
     missing = [name for name in required if not os.environ.get(name)]
 
-    if missing:
+    if missing and not UNSIGNED:
         parser.error('Missing environment variables: ' + ', '.join(missing))
 
     return args
@@ -120,9 +126,9 @@ def parse_args():
 def write_signing_metadata(work):
     metadata = work / 'metadata.json'
     metadata.write_text(json.dumps({
-        'Endpoint': os.environ['AZURE_SIGNING_ENDPOINT'],
-        'CodeSigningAccountName': os.environ['AZURE_SIGNING_ACCOUNT'],
-        'CertificateProfileName': os.environ['AZURE_SIGNING_CERTIFICATE_NAME'],
+        'Endpoint': os.environ.get('AZURE_SIGNING_ENDPOINT', ''),
+        'CodeSigningAccountName': os.environ.get('AZURE_SIGNING_ACCOUNT', ''),
+        'CertificateProfileName': os.environ.get('AZURE_SIGNING_CERTIFICATE_NAME', ''),
         # Use only EnvironmentCredential, never a runner's cached login.
         'ExcludeCredentials': [
             'ManagedIdentityCredential', 'WorkloadIdentityCredential',
