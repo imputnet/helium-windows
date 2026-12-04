@@ -1,0 +1,15 @@
+--- a/third_party/winsparkle/include/winsparkle.h
++++ b/third_party/winsparkle/include/winsparkle.h
+@@ -31,7 +31,11 @@
+ 
+ #include "winsparkle-version.h"
+ 
+-#if !defined(BUILDING_WIN_SPARKLE) && defined(_MSC_VER)
++// WIN_SPARKLE_NO_AUTOLINK lets GN link the import library explicitly
++// via the build system instead of via this pragma whose hard-coded name
++// may not match the GN import lib.
++#if !defined(BUILDING_WIN_SPARKLE) && !defined(WIN_SPARKLE_NO_AUTOLINK) && \
++    defined(_MSC_VER)
+ #pragma comment(lib, "WinSparkle.lib")
+ #endif
+ 

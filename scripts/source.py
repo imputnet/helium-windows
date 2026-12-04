@@ -73,6 +73,15 @@ def prune():
                           len(missing_files))
 
 
+def mount(symlink=True):
+    """Link or copy the files in helium-chromium/chromium into the source tree."""
+    command = [sys.executable, str(HELIUM_REPO / 'utils/mount.py'), 'mount']
+    if symlink:
+        command.append('--symlink')
+
+    subprocess.run([*command, '-p', str(ROOT_DIR / 'patches'), str(SOURCE_TREE)], check=True)
+
+
 def apply_patches():
     """Apply the shared helium-chromium patches, then the Windows ones."""
     for patches_dir in (HELIUM_REPO / 'patches', ROOT_DIR / 'patches'):

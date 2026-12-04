@@ -90,6 +90,9 @@ def prepare_source(args):
     source.prune()
 
     if args.dev:
+        # quilt doesn't place the files in helium-chromium/chromium.
+        # Copy them: links need Developer Mode or an elevated shell.
+        source.mount(symlink=False)
         print("Apply patches using quilt, then press Enter")
         input()
     else:

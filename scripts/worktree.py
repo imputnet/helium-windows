@@ -94,10 +94,14 @@ def new(name, copy=False):
     _git('-C', ROOT_DIR, 'worktree', 'add', '-b', name, dest, 'HEAD')
     _git('-C', HELIUM_REPO, 'worktree', 'add', '-b', name, dest / 'helium-chromium', 'HEAD')
     _copy_uncommitted(ROOT_DIR, dest, 'patches', 'helium-chromium')
-    _copy_uncommitted(HELIUM_REPO, dest / 'helium-chromium', 'patches')
+    _copy_uncommitted(HELIUM_REPO, dest / 'helium-chromium', 'patches', 'chromium')
 
     shutil.rmtree(dest / 'patches')
     _robocopy(ROOT_DIR / 'patches', dest / 'patches')
+
+    # Copy chromium/ whole, the source tree links into it and it may hold new files.
+    shutil.rmtree(dest / 'helium-chromium/chromium')
+    _robocopy(HELIUM_REPO / 'chromium', dest / 'helium-chromium/chromium')
 
     (dest / 'build').mkdir()
     DOWNLOAD_CACHE.mkdir(exist_ok=True)
