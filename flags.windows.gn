@@ -1,3 +1,4 @@
+enable_cdm_host_verification=true
 enable_swiftshader=false
 is_debug=false
 target_cpu="x64"
