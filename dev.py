@@ -75,6 +75,21 @@ def check_requirements():
                     'https://github.com/imputnet/q/releases/latest')
 
 
+def check_symlinks():
+    """Fail early if this user can't create the links that mounting needs."""
+    BUILD_DIR.mkdir(parents=True, exist_ok=True)
+    probe = BUILD_DIR / f'symlink-probe-{os.getpid()}'
+
+    try:
+        probe.symlink_to(Path(__file__).resolve())
+    except OSError as error:
+        raise Abort("can't create symbolic links, which the source tree needs\n"
+                    "turn on Developer Mode in Windows settings or use an elevated "
+                    "shell, then run 'he setup' again") from error
+
+    probe.unlink()
+
+
 def quilt_program():
     """q, or else quilt: they take the same commands and share the .pc state."""
     return shutil.which('q') or shutil.which('quilt')
@@ -101,6 +116,19 @@ def patches_op(command, check=True):
            check=check)
 
 
+def mount():
+    """- links helium-chromium/chromium files into the source tree"""
+    source.mount()
+
+
+def add(*paths):
+    """<path>... - moves new source tree files into helium-chromium/chromium"""
+    if not paths:
+        raise Abort('usage: he add <path>...')
+
+    python(HELIUM_REPO / 'utils/new_source.py', SOURCE_TREE, *paths)
+
+
 def setup(*args):
     """[-c] - sets up the dev environment, optionally cloning chromium"""
     if args not in ((), ('-c',)):
@@ -108,6 +136,8 @@ def setup(*args):
 
     if OUT_DIR.parent.exists():
         raise Abort(f'{OUT_DIR.parent} already exists')
+
+    check_symlinks()
 
     if SOURCE_TREE.exists():
         shutil.rmtree(SOURCE_TREE)
@@ -126,6 +156,7 @@ def setup(*args):
 
     patches_op('merge')
     source.set_version()
+    mount()
     q('push', '-a')
 
     # The Linux compiler's extraction patch has to be applied before this.
@@ -211,6 +242,7 @@ def unmerge():
 
 def push():
     """- applies all patches"""
+    mount()
     q('push', '-a', '--refresh')
 
 
@@ -243,6 +275,7 @@ def pull():
                             "'he push' to continue")
 
     patches_op('merge')
+    mount()
     q('push', '-a', '--refresh')
 
 
@@ -294,7 +327,7 @@ def env():
 
 COMMANDS = {function.__name__: function for function in (
     setup, configure, build, run, sub, unsub, namesub, nameunsub, merge, unmerge, push, pop,
-    pull, resources, translate, reset, wt, env)}
+    mount, add, pull, resources, translate, reset, wt, env)}
 
 
 def usage():
