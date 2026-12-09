@@ -21,6 +21,7 @@ _ICON_PATH = SOURCE_TREE / 'chrome' / 'app' / 'theme' / 'chromium' / 'win' / 'ch
 _PORTABLE_EXCLUSIONS = {Path(name) for name in (
     'mini_installer.exe', 'mini_installer_exe_version.rc', 'setup.exe',
     'helium.packed.7z')}
+VMP_SIGNATURES = (Path('chrome.exe.sig'), Path('chrome.dll.sig'))
 
 
 def get_target_cpu(build_outputs):
@@ -33,9 +34,11 @@ def get_target_cpu(build_outputs):
 
 
 def portable_files(build_outputs, cpu_arch='64bit'):
-    return filescfg.filescfg_generator(
+    yield from filescfg.filescfg_generator(
         SOURCE_TREE / 'chrome/tools/build/win/FILES.cfg',
         build_outputs, cpu_arch, _PORTABLE_EXCLUSIONS)
+    yield from (name for name in VMP_SIGNATURES
+                if (build_outputs / name).is_file())
 
 
 def _build_nsis_installer(version, arch, build_outputs, output_file):
