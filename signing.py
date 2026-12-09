@@ -10,8 +10,10 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 from scripts import OUT_DIR, release
+from scripts.installer import VMP_SIGNATURES
 
 
 def run(*args, **kwargs):
@@ -86,6 +88,22 @@ def sign_staged_binaries(work, args, metadata):
             shutil.copy2(original, destination)
 
 
+def vmp_sign_staged_binaries(work):
+    """Sign chrome.exe and chrome.dll for Widevine, after code signing."""
+    if not os.environ.get('EVS_PASSWD'):
+        return
+
+    portable = work / 'portable'
+    payload_dll, = (work / 'payload/Helium-bin').glob('*/chrome.dll')
+
+    evs = (sys.executable, '-m', 'castlabs_evs.vmp', '-n', 'sign')
+    run(*evs, '--intermediate', portable / 'chrome.dll')
+    run(*evs, portable / 'chrome.exe', portable / 'chrome.exe.sig')
+
+    for name in VMP_SIGNATURES:
+        shutil.copy2(portable / name, payload_dll.parent / name)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-outputs', type=Path, default=OUT_DIR)
@@ -141,6 +159,7 @@ def main():
     work = release.stage_build(args.build_outputs, args.seven_zip, args.arch)
     metadata = write_signing_metadata(work)
     sign_staged_binaries(work, args, metadata)
+    vmp_sign_staged_binaries(work)
 
     # Snapshot the signed inputs before packaging so verification can detect changes.
     expected = {'payload': release.inventory(work / 'payload'),

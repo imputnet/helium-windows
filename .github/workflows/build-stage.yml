@@ -24,6 +24,8 @@ on:
         required: true
       AZURE_SIGNING_CERTIFICATE_NAME:
         required: true
+      EVS_PASSWD:
+        required: false
     outputs:
       finished:
         value: ${{ jobs.build.outputs.finished }}
@@ -45,6 +47,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          persist-credentials: false
       - uses: ./.github/actions/prepare-environment
       - uses: ./.github/actions/stage
         id: stage
@@ -64,3 +67,5 @@ jobs:
           azure-signing-endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
           azure-signing-account: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
           azure-signing-certificate-name: ${{ secrets.AZURE_SIGNING_CERTIFICATE_NAME }}
+          evs-account-name: ${{ vars.EVS_ACCOUNT_NAME }}
+          evs-passwd: ${{ secrets.EVS_PASSWD }}

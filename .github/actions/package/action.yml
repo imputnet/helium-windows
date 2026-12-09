@@ -25,6 +25,10 @@ inputs:
   azure-signing-certificate-name:
     description: AZURE_SIGNING_CERTIFICATE_NAME
     required: true
+  evs-account-name:
+    description: EVS_ACCOUNT_NAME, the castLabs EVS account for Widevine VMP signing
+  evs-passwd:
+    description: EVS_PASSWD; VMP signing is skipped without it
 outputs:
   version:
     description: Version of the packaged release
@@ -62,11 +66,17 @@ runs:
         AZURE_SIGNING_ENDPOINT: ${{ inputs.azure-signing-endpoint }}
         AZURE_SIGNING_ACCOUNT: ${{ inputs.azure-signing-account }}
         AZURE_SIGNING_CERTIFICATE_NAME: ${{ inputs.azure-signing-certificate-name }}
+        EVS_ACCOUNT_NAME: ${{ inputs.evs-account-name }}
+        EVS_PASSWD: ${{ inputs.evs-passwd }}
       run: |
         nuget install Microsoft.ArtifactSigning.Client -Version 1.0.128 -ExcludeVersion -NonInteractive
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         python -m pip install pywin32==311
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if ($env:EVS_PASSWD) {
+          python -m pip install castlabs-evs==1.3.4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        }
         python signing.py --arch $env:TARGET_ARCH --dlib Microsoft.ArtifactSigning.Client/bin/x64/Azure.CodeSigning.Dlib.dll
 
     - name: Upload symbols
